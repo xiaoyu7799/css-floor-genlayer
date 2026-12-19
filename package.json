@@ -1,0 +1,16 @@
+{
+  "name": "css-floor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base=./",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "genlayer-js": "2.2.1"
+  },
+  "devDependencies": {
+    "vite": "6.4.6"
+  }
+}
