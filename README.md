@@ -1,5 +1,7 @@
 # CSS Floor
 
+**[Open live app](https://xiaoyu7799.github.io/css-floor-genlayer/)** · GenLayer Studionet · Select **Public record** to read on-chain data without connecting a wallet.
+
 **Projects · Developer Tools**
 
 A release reviewer can check whether a fallback can be removed without relying on a developer's screenshot. GenLayer retrieves MDN support statements at review time and persists the matrix and exceptions for that signer and feature set.
