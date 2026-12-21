@@ -4,7 +4,7 @@ import { ExecutionResult } from "genlayer-js/types";
 const rpc = createClient({ chain: studionet });
 export const $ = (id) => document.getElementById(id);
 const address =
-  import.meta.env.VITE_CONTRACT || "0x417Da5944aF4C1628A063ef13502263bA5F9B102";
+  import.meta.env.VITE_CONTRACT || "0xe96Bb5124Dfbab1A92CadA537EC486fdA4629c84";
 const namespace = document.title + address;
 let user = "",
   busy = false;
@@ -44,7 +44,8 @@ function configured() {
     );
 }
 async function connect() {
-  if (!window.ethereum) throw Error("Open in a MetaMask wallet browser with Snaps support.");
+  if (!window.ethereum)
+    throw Error("Open in a MetaMask wallet browser with Snaps support.");
   const [account] = await ethereum.request({ method: "eth_requestAccounts" });
   if (!account) throw Error("No account selected");
   user = account;
@@ -52,13 +53,14 @@ async function connect() {
   $("connect").textContent = account.slice(0, 6) + "…" + account.slice(-4);
   note("Writes require MetaMask + GenLayer Snap · " + account);
 }
-export function wire(method, inputs, view, query, render) {
+export function wire(method, inputs, view, query, render, preflight = null) {
   async function read(args) {
     configured();
     const data = JSON.parse(
       await rpc.readContract({ address, functionName: view, args }),
     );
-    render(data);
+    render(data, args[0].toLowerCase() === user.toLowerCase());
+    return data;
   }
   async function settle() {
     const p = pending();
@@ -88,13 +90,17 @@ export function wire(method, inputs, view, query, render) {
       note("Finalized · " + p.hash + " · refresh failed: " + e.message);
     }
   }
-  $("connect").onclick = () => task(connect);
+  $("connect").onclick = () =>
+    task(async () => {
+      await connect();
+      if (preflight) await read(query(user));
+    });
   $("read").onclick = () =>
     task(async () => {
       configured();
-      const owner = user || "0xf252AA952ddc6BA53F81091Fa081F8d7F6102487";
+      const owner = user || "0xBa0C2b6A8c54B16B8fCe5c893B7C8CBb155fdb04";
       await read(query(owner));
-      note("Latest record for " + owner);
+      note("Record for " + owner);
     });
   $("resume").onclick = () => task(settle);
   $("send").onclick = () =>
@@ -103,7 +109,13 @@ export function wire(method, inputs, view, query, render) {
       const args = inputs();
       if (!user) await connect();
       const account = user,
-        lookup = query(account);
+        lookup = query(account, true);
+      if (preflight) {
+        const latest = JSON.parse(
+          await rpc.readContract({ address, functionName: view, args: lookup }),
+        );
+        preflight(latest);
+      }
       const signer = createClient({
         chain: studionet,
         account,
@@ -112,8 +124,8 @@ export function wire(method, inputs, view, query, render) {
       await signer.connect("studionet");
       note("Estimating consensus fees…");
       const { distribution, feeValue } = await rpc.estimateTransactionFees({
-        leaderTimeunitsAllocation: 180n,
-        validatorTimeunitsAllocation: 180n,
+        leaderTimeunitsAllocation: 240n,
+        validatorTimeunitsAllocation: 240n,
       });
       if (user !== account) throw Error("Reconnect after wallet change");
       note("Review signature · deposit " + feeValue + " base units");

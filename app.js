@@ -1,30 +1,11 @@
 import { $, wire } from "./network";
-const browsers = ["chrome", "firefox", "safari"];
-const names = [
-  "gap.flex_context",
-  "aspect-ratio",
-  "container-type",
-  "text-wrap",
-  "accent-color",
-];
-for (const name of names) {
-  const label = document.createElement("label");
-  const box = document.createElement("input");
-  box.type = "checkbox";
-  box.value = name;
-  box.checked = name === names[0];
-  label.append(box, name === names[0] ? "gap · flex layout" : name);
-  $("list").append(label);
-}
-function selection() {
-  const list = Array.from(
-    document.querySelectorAll(":checked"),
-    (x) => x.value,
-  );
-  if (!list.length || list.length > 3)
-    throw Error("Select one to three features");
-  return list.sort().join(",");
-}
+const original = $("css").value;
+$("broken").onclick = () => {
+  $("css").value = original + "\n.row > * + * { margin-left:16px; }";
+};
+$("reset").onclick = () => {
+  $("css").value = original;
+};
 function render(r) {
   const out = $("result");
   out.replaceChildren();
@@ -33,48 +14,54 @@ function render(r) {
     el.textContent = text;
     out.append(el);
   }
-  if (!r.matrix) {
-    line("h3", "Awaiting a review");
+  if (!r.rows) {
+    line("h3", "No review loaded");
     line(
       "p",
-      "Load a saved manifest or sign a new audit. This panel shows the last retrieved record.",
+      "Choose Public record for a live example, or sign a review. Leave the number blank for the latest result.",
     );
     return;
   }
-  line("h3", r.ready ? "Floor cleared" : "Keep fallback");
+  line("h3", r.status.replaceAll("_", " "));
   line(
     "p",
     "Revision " +
       r.revision +
-      " · Chrome / Firefox / Safari · " +
-      r.floors.join(" / "),
+      " · " +
+      r.mode +
+      (r.original ? " · previously " + r.original : ""),
   );
-  for (const [name, row] of Object.entries(r.matrix)) {
-    line("b", name);
+  line("pre", r.css);
+  const flag = (x) => (x === null ? "unknown" : x ? "yes" : "no");
+  for (const [i, b] of ["chrome", "firefox", "safari"].entries()) {
+    const [start, m, c] = r.rows[b];
+    line("b", b + " " + r.floors[i]);
     line(
       "p",
-      row.map((v) => (v ? v.join(".") : "?")).join(" / ") +
-        " — " +
-        (r.fallback[name]?.join(", ") || "clear"),
+      "MDN " +
+        flag(m) +
+        " (from " +
+        (start?.join(".") || "?") +
+        ") · Can I Use " +
+        flag(c),
     );
   }
-  if (r.previous)
-    line(
-      "p",
-      "Previous fallback set · " +
-        (Object.keys(r.previous).join(", ") || "empty"),
-    );
 }
 render({});
 wire(
   "review",
   () => {
-    const floors = browsers.map((b) => $(b).valueAsNumber);
+    const floors = ["chrome", "firefox", "safari"].map(
+      (b) => $(b).valueAsNumber,
+    );
     if (floors.some((n) => !Number.isInteger(n) || n < 1 || n > 999))
-      throw Error("Use whole major versions from 1 to 999");
-    return [selection(), JSON.stringify(floors)];
+      throw Error("Use major versions 1–999.");
+    const css = $("css").value.trim();
+    if (css.length < 10) throw Error("Enter a flex row CSS rule.");
+    $("rev").value = "";
+    return [css, JSON.stringify(floors)];
   },
   "latest",
-  (u) => [u, selection()],
+  (owner, writing) => [owner, writing ? "" : $("rev").value],
   render,
 );

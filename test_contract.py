@@ -28,25 +28,31 @@ with patch.dict(sys.modules, {"genlayer": NS(gl=gl, TreeMap=dict, u256=int)}):
 class Tests(unittest.TestCase):
     def setUp(self):
         sender.as_hex = "0xA"
+        self.app=c.CssFloor()
+        self.app.reviews={}
+        support={k:dict(version_added=v) for k,v in zip(c.ENGINES,["84","63","14.1"])}
+        mdn={"css":{"properties":{"gap":{"flex_context":{"__compat":{"support":support}}}}}}
+        can={"stats":{"chrome":{"80":"n","110":"y"},"firefox":{"90":"y"},"safari":{"17.0":"y"}}}
+        c.source=lambda url: can if url==c.CAN else mdn
+        gl.nondet.exec_prompt=lambda *a,**kw:dict(mode="NATIVE_ONLY")
 
-        self.app = c.CssFloor()
-        self.app.reviews = {}
-        support = {k: dict(version_added=v) for k,v in
-                   zip(c.ENGINES, ["84", "63", "14.1"])}
-        c.source = lambda url: {"css":{"properties":{"gap":{"flex_context":{
-            "__compat":{"support":support}}}}}}
+    def test_revisions(self):
+        for floors in ["[80,90,17]","[110,90,17]"]:
+            self.app.review(".row{display:flex;gap:12px}",floors)
+        first=json.loads(self.app.latest("0xA","1"))
+        self.assertEqual(first["status"],"SUPERSEDED")
+        self.assertEqual(first["original"],"FALLBACK_REQUIRED")
+        self.assertEqual(json.loads(self.app.latest("0xa",""))["status"],"APPROVED")
 
-    def test_revision(self):
-        self.app.review("gap.flex_context", "[80,90,14]")
-        self.app.review("gap.flex_context", "[110,110,17]")
-        report = json.loads(self.app.latest("0xa", "gap.flex_context"))
-        self.assertTrue(report["ready"])
-        self.assertEqual(report["previous"], {"gap.flex_context":["chrome","safari"]})
-        self.assertRaises(ValueError, self.app.review, "gap", "[10,20,30]")
+    def test_conflict(self):
+        self.assertEqual(c.decide({"x":[None,True,False]},"SAFE"),"DISPUTED")
+        self.assertEqual(c.decide({"x":[None,None,False]},"SAFE"),"INSUFFICIENT_EVIDENCE")
 
-    def test_ambiguous(self):
-        for item in [True, False, "≤38", None, "preview"]:
-            self.assertIsNone(c.threshold(dict(version_added=item)))
-        self.assertIsNone(c.threshold([dict(version_added="12", prefix="x")]))
-        self.assertFalse(c.audit({"a":[None,[1,0],[1,0]]},[5,5,5])["ready"])
-        self.assertRaises(ValueError, c.audit, {}, [True,12,13])
+    def test_semantics(self):
+        self.assertEqual(c.decide({"x":[None,False,False]},"SAFE"),"APPROVED")
+        self.assertEqual(c.decide({"x":[None,True,True]},"BROKEN"),"FALLBACK_REQUIRED")
+
+    def test_support(self):
+        for item in [dict(version_added="≤38"),dict(version_added="12",prefix="x"),None]:
+            self.assertIsNone(c.threshold(item))
+        self.assertRaises(ValueError,self.app.review,".row{display:flex}","[true,2,3]")

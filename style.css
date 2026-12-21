@@ -130,3 +130,38 @@ code {
     display: none;
   }
 }
+textarea,
+pre {
+  width: 100%;
+  padding: 16px;
+  border: 1px solid #809a8e;
+  border-radius: 6px;
+  font: 15px/1.5 monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+textarea {
+  margin-top: 8px;
+  min-height: 150px;
+  background: #f5f7ef;
+  color: #173f33;
+}
+section,
+article {
+  min-width: 0;
+}
+h3 {
+  overflow-wrap: anywhere;
+  font-size: 32px;
+}
+article input[type="number"] {
+  width: 110px;
+  display: inline-block;
+  padding: 6px;
+}
+#result p {
+  margin: 4px 0 14px;
+}
+section h2 {
+  margin-top: 24px;
+}

@@ -1,32 +1,42 @@
-# CSS Floor
+# CSS Floor v2
 
-**[Open live app](https://xiaoyu7799.github.io/css-floor-genlayer/)** · GenLayer Studionet · Select **Public record** to read on-chain data without connecting a wallet.
+**[Open the review desk](https://xiaoyu7799.github.io/css-floor-genlayer/) · Projects · Developer Tools**
 
-**Projects · Developer Tools**
+A release reviewer needs to know if a CSS change leaves missing or doubled spacing on supported browsers. Version tables alone cannot tell whether a snippet applies two spacing strategies at once. CSS Floor combines two external support sources with consensus on the supplied code.
 
-A release reviewer can check whether a fallback can be removed without relying on a developer's screenshot. GenLayer retrieves MDN support statements at review time and persists the matrix and exceptions for that signer and feature set.
+![Browser review](preview.png)
 
-![A completed browser review](preview.png)
+## Reproduce the review
 
-## Review a change
+Select **Public record** without a wallet. Enter a revision number to inspect an earlier result. Sign your own reviews with a wallet. Submit public snippets only.
 
-Select gap in flex layout and enter Chrome 80, Firefox 90 and Safari 14. Run the audit, then change the floors to 110, 110 and 17 and submit again. The first review keeps fallbacks for Chrome and Safari. The second clears the floor and retains the previous exception set. **Public record** loads the second review for the default selection while disconnected.
+| Revision | CSS and desktop floors in Chrome / Firefox / Safari order | Recorded decision |
+|---|---|---|
+| 1 | Default flex row, 80 / 90 / 14 | FALLBACK_REQUIRED for unsupported targets |
+| 2 | Try doubled spacing, 110 / 110 / 17 | FALLBACK_REQUIRED because both gap and margin apply |
+| 3 | Reset to native gap, 110 / 110 / 17 | APPROVED |
 
-## Contract
+Revisions 2 and 3 use identical browser floors. Changing the code changes the result. The previous reviews return SUPERSEDED with their original decisions preserved. Each signer has a single revision stream. Only the latest APPROVED record for the exact submitted code and targets should pass an integration gate.
 
-- Write `review("gap.flex_context", "[80,90,14]")`. The integers denote desktop major versions at minor zero, always in Chrome, Firefox, Safari order. Combine up to three distinct allowlisted keys separated by commas.
-- Read `latest(owner, selection)`. Feature order is canonical. Revisions overwrite the latest report and retain one previous fallback map. A different selection starts a separate series.
-- Validators retrieve one [MDN BCD](https://github.com/mdn/browser-compat-data/tree/main/css/properties) file per property and compare only normalized thresholds using strict equality. For gap the flex subfeature is essential. General grid support cannot clear this requirement.
+## How a decision is made
 
-The earliest exact unconditional version wins. Prefixed, removed, partial, flagged and alternative names are excluded. Unknowns retain the fallback. Safari 14.1 exceeds floor 14.0. This audit does not inspect your stylesheets, account for every MDN note or test rendering. The main branch can change between reviews. A network or schema failure aborts the review.
+1. Validators read the flex-specific [MDN support record](https://github.com/mdn/browser-compat-data/blob/main/css/properties/gap.json) and [Can I Use](https://github.com/Fyrd/caniuse/blob/main/features-json/flexbox-gap.json). Floors are integer major versions at minor zero. Both 17 and 17.0 keys are recognized. Prefixed, flagged, removed and partial MDN implementations do not establish full support.
+2. Validators independently classify the fragment as NATIVE_ONLY, SAFE, BROKEN or UNCLEAR. Rationales may differ. The normalized category must agree. A gap feature query alone cannot establish flex support when grid support came earlier.
+3. Conflicting support yields DISPUTED. Missing support or unclear code yields INSUFFICIENT_EVIDENCE. Broken spacing or native-only spacing on unsupported floors requires a fallback. A sound fallback or fully supported native rule can pass.
 
-## Verify on Studionet
+Without distributed interpretation, a reviewer would have to trust another party's code analysis and support snapshot. The contract stores both source projections and the semantic category. A failed fetch or unresolved validator disagreement can abort the transaction. That differs from a recorded conflict between the two data sources.
 
-Chain 61999 · contract `0x417Da5944aF4C1628A063ef13502263bA5F9B102`
+## Interface and scope
 
-The [evidence file](evidence.json) contains 3 finalized transactions and the observed state. Its owner field is the example signer. It has no contract-wide authority. The read-only verifier checks finality, successful execution, sender, target, consensus mode and current state. A network reset or later state change can invalidate the snapshot.
+Write `review(css, "[80,90,14]")` and read `latest(owner, "")` or `latest(owner, "1")`. Results are JSON strings. Each snippet must be 10–1500 characters. This version deliberately specializes in one horizontal, nonwrapping, left-to-right flex row. V1's broader property lookup is retired. The model assumes matching markup and cannot inspect the surrounding cascade, run a browser matrix or exclude prompt manipulation. Use a rendering test before release.
 
-Use Python 3.12 and Node 22 or newer from this directory.
+## Deployment and verification
+
+- Studionet 61999 · `0xe96Bb5124Dfbab1A92CadA537EC486fdA4629c84`
+- Example signer · `0xBa0C2b6A8c54B16B8fCe5c893B7C8CBb155fdb04`
+- [Transaction hashes, inputs and state snapshots](evidence.json) · [Contract](contract.py) · [Offline tests](test_contract.py)
+
+Run in this directory with Python 3.12 and Node 22 or newer.
 
 ```sh
 python -B -m unittest -v
@@ -36,8 +46,8 @@ npm run build
 npm run dev
 ```
 
-Offline tests replace the VM and web reads with fixtures. Live verification uses the public RPC without a signing key. To redeploy, open [GenLayer Studio](https://studio.genlayer.com/), paste contract.py unchanged, use an empty constructor and wait for finality. The bundled evidence refers to the original deployment.
+Tests emulate storage and two independent executions with fixtures. The read-only verifier checks chain ID, finality, execution, signer, destination, multi-validator mode and current state against the saved example. Later writes or a Studionet reset can change snapshots. Inspect hashes separately if a snapshot has changed.
 
-For a new deployment set VITE_CONTRACT in .env.local and restart Vite. Open the local URL printed by Vite. Writes use MetaMask with GenLayer Snap. Review the network and fee prompt before signing. The app saves the pending transaction hash in browser storage. After a timeout or reload, resume the receipt before resubmitting.
+To deploy a fresh instance, paste contract.py into [GenLayer Studio](https://studio.genlayer.com/) and deploy without constructor arguments. V2 starts with empty state. The prior version remains available in Git history.
 
-Browser checks covered the public read, missing wallet and desktop/mobile layouts. Evidence writes used genlayer-js with an independent Studionet signer. The interactive MetaMask flow still needs an end-to-end check.
+The default frontend uses the address above. To target a fresh deployment, set VITE_CONTRACT in .env.local and rebuild. The public example belongs to the original deployment. Use MetaMask with GenLayer Snap for writes. Review permissions, network and estimated deposit. The app records the hash locally so a pending receipt can be resumed. An execution failure is distinct from a negative application verdict. No private key is needed for public reads.

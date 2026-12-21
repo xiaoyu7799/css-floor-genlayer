@@ -15,7 +15,7 @@ for (const tx of proof.transactions) {
   });
   assert.equal(r.status_name, "FINALIZED");
   assert.equal(r.txExecutionResultName, "FINISHED_WITH_RETURN");
-  assert.equal(r.from_address.toLowerCase(), proof.owner.toLowerCase());
+  assert.equal(r.from_address.toLowerCase(), tx.sender.toLowerCase());
   assert.equal(r.to_address.toLowerCase(), proof.address.toLowerCase());
   assert.equal(r.leader_only, false);
   console.log(tx.hash, r.status_name);
