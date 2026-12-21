@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
-<script type="module" crossorigin src="./assets/index-BvEiemfF.js"></script>
-<link rel="stylesheet" crossorigin href="./assets/index-BDxhbIqG.css">
+<script type="module" crossorigin src="./assets/index-CU0YI_Dz.js"></script>
+<link rel="stylesheet" crossorigin href="./assets/index-CJSaASQq.css">
 
   <meta charset="utf-8" /><meta
     name="viewport"
@@ -15,13 +15,20 @@
   <main>
     <h1>Can we drop the fallback?</h1>
     <p>
-      Audit up to three CSS features against your oldest supported desktop
-      browsers. Major versions start at .0.
+      Check one horizontal flex row against MDN and Can I Use. Paste only public
+      CSS. Browser floors are desktop major versions at .0.
     </p>
     <div class="grid">
       <section>
-        <h2>01 &nbsp; Feature manifest</h2>
-        <div id="list"></div>
+        <h2>01 &nbsp; Flex spacing</h2>
+        <label for="css">CSS fragment</label
+        ><textarea id="css" maxlength="1500" spellcheck="false">
+.row {
+  display: flex;
+  gap: 16px;
+}</textarea>
+        <button id="broken">Try doubled spacing</button
+        ><button id="reset">Reset</button>
         <h2>02 &nbsp; Browser floor</h2>
         <div class="targets">
           <label
@@ -51,7 +58,11 @@
       </section>
       <article>
         <h2>Compatibility record</h2>
-        <div id="result"></div>
+        <label
+          >Record number
+          <input type="number" id="rev" min="1" placeholder="Latest"
+        /></label>
+        <div id="result" aria-live="polite"></div>
         <details open>
           <summary>Signing account</summary>
           <button id="connect">Connect browser wallet</button
@@ -63,7 +74,7 @@
       </article>
     </div>
     <footer>
-      Source · MDN browser-compat-data &nbsp; / &nbsp; Unknown support keeps the
+      Sources · MDN + Can I Use &nbsp; / &nbsp; Unknown support keeps the
       fallback.
     </footer>
   </main>
